@@ -53,14 +53,14 @@ stages:
         displayName: 'Update build number'
 
       - task: DotNetCoreCLI@2
-        displayName: 'dotnet build'
+        displayName: 'Build'
         inputs:
           command: 'build'
           projects: '**/*.csproj'
           arguments: '--configuration Debug'
 
       - task: DotNetCoreCLI@2
-        displayName: 'dotnet test'
+        displayName: 'Test'
         inputs:
           command: 'test'
           projects: $(testProjects)
@@ -109,28 +109,18 @@ stages:
       - script: dotnet dotnet-gitversion /output json /output buildserver
         displayName: 'Run GitVersion'
 
-      - script: |
-          echo "##vso[task.setvariable variable=SEM_VERSION]$GITVERSION_SEMVER"
+      - script: echo "##vso[task.setvariable variable=SEM_VERSION]$GITVERSION_SEMVER"
         displayName: 'Set SEM_VERSION from GitVersion'
 
-      - script: |
-          echo 'SEM_VERSION:' $SEM_VERSION
-          echo 'GITVERSION_FULLSEMVER:' $GITVERSION_FULLSEMVER
-          echo 'GITVERSION_NUGETVERSIONV2:' $GITVERSION_NUGETVERSIONV2
-          echo 'GITVERSION_MAJORMINORPATCH:' $GITVERSION_MAJORMINORPATCH
-          echo 'GITVERSION_PRERELEASELABEL:' $GITVERSION_PRERELEASELABEL
-          echo 'GITVERSION_BRANCHNAME:' $GITVERSION_BRANCHNAME
-        displayName: 'Echo GitVersion variables'
-
       - task: DotNetCoreCLI@2
-        displayName: 'dotnet build'
+        displayName: 'Build (Release)'
         inputs:
           command: 'build'
           projects: '**/*.csproj'
           arguments: '--configuration Release --verbosity minimal'
 
       - task: DotNetCoreCLI@2
-        displayName: 'dotnet pack SemVer.Library.Showcase.Calculator'
+        displayName: 'Pack'
         inputs:
           command: 'pack'
           configuration: Release
@@ -140,13 +130,22 @@ stages:
           versioningScheme: byEnvVar
           versionEnvVar: SEM_VERSION
 
-      - task: NuGetCommand@2
-        displayName: 'Push NuGet package to nuget.org'
+      - task: PublishPipelineArtifact@1
+        displayName: 'Upload nupkg artifact'
         inputs:
-          command: 'push'
-          packagesToPush: '$(Build.ArtifactStagingDirectory)/**/SemVer.Library.Showcase.Calculator.$(SEM_VERSION).nupkg'
-          nuGetFeedType: 'external'
-          publishFeedCredentials: '$(nugetOrgServiceConnection)'
+          targetPath: '$(Build.ArtifactStagingDirectory)'
+          artifact: nupkg
+
+      # showcase project: push to nuget.org is intentionally disabled.
+      # to enable, uncomment the task below and ensure the service
+      # connection named in $(nugetOrgServiceConnection) exists.
+      # - task: NuGetCommand@2
+      #   displayName: 'Push NuGet package to nuget.org'
+      #   inputs:
+      #     command: 'push'
+      #     packagesToPush: '$(Build.ArtifactStagingDirectory)/**/SemVer.Library.Showcase.Calculator.$(SEM_VERSION).nupkg'
+      #     nuGetFeedType: 'external'
+      #     publishFeedCredentials: '$(nugetOrgServiceConnection)'
 
       - script: |
           echo "##vso[build.addbuildtag]$SEM_VERSION"
@@ -156,6 +155,5 @@ stages:
           set -e
           git tag $SEM_VERSION
           git push origin $SEM_VERSION
-          echo "Git tag '$SEM_VERSION' pushed successfully"
-        displayName: 'Git Tag'
+        displayName: 'Git tag'
         workingDirectory: $(Build.SourcesDirectory)

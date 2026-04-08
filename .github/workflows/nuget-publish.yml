@@ -1,4 +1,5 @@
 name: nuget-publish
+run-name: ${{ github.ref_name }}.${{ github.run_number }}
 
 on:
   workflow_dispatch:
@@ -28,17 +29,19 @@ jobs:
         run: dotnet tool restore
 
       - name: Run GitVersion
-        run: |
-          dotnet dotnet-gitversion /output json
-          SEM_VERSION=$(dotnet dotnet-gitversion /showvariable SemVer)
-          echo "SEM_VERSION=$SEM_VERSION" >> "$GITHUB_ENV"
-          echo "Calculated SEM_VERSION: $SEM_VERSION"
+        run: dotnet dotnet-gitversion /output json
 
       - name: Build
         run: dotnet build --configuration Debug
 
       - name: Test
         run: dotnet test --no-build --configuration Debug --collect:"XPlat Code Coverage"
+
+      - name: Upload coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: '**/coverage.cobertura.xml'
 
   pack:
     name: Pack & Publish
@@ -64,19 +67,7 @@ jobs:
       - name: Run GitVersion
         run: |
           dotnet dotnet-gitversion /output json
-          SEM_VERSION=$(dotnet dotnet-gitversion /showvariable SemVer)
-          FULL_SEM_VER=$(dotnet dotnet-gitversion /showvariable FullSemVer)
-          NUGET_V2=$(dotnet dotnet-gitversion /showvariable NuGetVersionV2)
-          MMP=$(dotnet dotnet-gitversion /showvariable MajorMinorPatch)
-          PRERELEASE_LABEL=$(dotnet dotnet-gitversion /showvariable PreReleaseLabel)
-          BRANCH_NAME=$(dotnet dotnet-gitversion /showvariable BranchName)
-          echo "SEM_VERSION=$SEM_VERSION" >> "$GITHUB_ENV"
-          echo "SEM_VERSION:           $SEM_VERSION"
-          echo "FullSemVer:            $FULL_SEM_VER"
-          echo "NuGetVersionV2:        $NUGET_V2"
-          echo "MajorMinorPatch:       $MMP"
-          echo "PreReleaseLabel:       $PRERELEASE_LABEL"
-          echo "BranchName:            $BRANCH_NAME"
+          echo "SEM_VERSION=$(dotnet dotnet-gitversion /showvariable SemVer)" >> "$GITHUB_ENV"
 
       - name: Build (Release)
         run: dotnet build --configuration Release --verbosity minimal
@@ -113,4 +104,3 @@ jobs:
           set -e
           git tag "$SEM_VERSION"
           git push origin "$SEM_VERSION"
-          echo "Git tag '$SEM_VERSION' pushed successfully"
