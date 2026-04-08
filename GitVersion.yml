@@ -21,6 +21,6 @@ branches:
       when-current-commit-tagged: true
 
   feature:
-    regex: ^(?:feature|features|bugfix|fix)[/-](?:ext\w+[/-])?(?<BranchName>.+)
+    regex: ^(?:feature|features|bugfix|fix)[/-](?<BranchName>.+)
     label: '{BranchName}'
     increment: Inherit

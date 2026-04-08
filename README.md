@@ -4,33 +4,6 @@ A minimal .NET library that demonstrates how to wire up **automatic semantic ver
 
 The point of this repo is to be small enough to read in one sitting while showing the exact setup used in production library projects: a two-stage Test/Pack pipeline driven by GitVersion with prerelease labels derived from feature branch names.
 
-## Repository layout
-
-```
-SemVer.Library.Showcase/
-├── .azdo/
-│   └── nuget-publish.yml         # azure devops pipeline (test + pack stages)
-├── .config/
-│   └── dotnet-tools.json         # pins gitversion.tool 6.1.0
-├── .github/
-│   └── workflows/
-│       └── nuget-publish.yml     # github actions mirror of the azdo pipeline
-├── src/
-│   └── SemVer.Library.Showcase.Calculator/
-│       ├── SemVer.Library.Showcase.Calculator.csproj
-│       └── Calculator.cs
-├── tests/
-│   └── SemVer.Library.Showcase.Calculator.Tests/
-│       ├── SemVer.Library.Showcase.Calculator.Tests.csproj
-│       └── CalculatorTests.cs
-├── Directory.Build.props         # shared tfm/analyzer/package metadata
-├── Directory.Build.targets       # warnings as errors
-├── GitVersion.yml                # branching + labelling config
-├── global.json                   # .net sdk pin
-├── nuget.config                  # nuget.org only
-└── SemVer.Library.Showcase.slnx
-```
-
 ## The library
 
 `SemVer.Library.Showcase.Calculator` is intentionally trivial — a `Calculator` class with `Add`, `Subtract`, `Multiply`, and `Divide`. Just enough to have something to pack, build, and test.
@@ -40,15 +13,14 @@ SemVer.Library.Showcase/
 Versions are calculated automatically by GitVersion from git history and tags — no manual version parameter anywhere.
 
 - **Release versions** (e.g., `1.5.0`): published from `main` or `release/*` branches.
-- **Prerelease versions** (e.g., `1.5.0-my-feature.3`): published from any other branch. The branch name becomes the prerelease label.
-- **External-user branch prefix**: branches named `feature/ext<user>/<name>` have the `ext<user>/` prefix stripped before the label is derived, so `feature/extjohn/my-thing` produces `1.5.0-my-thing.N`.
+- **Prerelease versions** (e.g., `1.5.0-my-feature.3`): published from `feature/*`, `features/*`, `bugfix/*`, or `fix/*` branches. The branch name after the prefix becomes the prerelease label.
 - **Version bumps**: patch by default. Include `+semver: minor` or `+semver: major` in a commit message (or a PR title that becomes the squash-merge commit message) to bump minor or major instead.
 
 The rules live in [`GitVersion.yml`](GitVersion.yml). It uses the `GitHubFlow/v1` workflow in `ContinuousDeployment` mode with a feature branch regex that captures the branch name group:
 
 ```yaml
 feature:
-  regex: ^(?:feature|features|bugfix|fix)[/-](?:ext\w+[/-])?(?<BranchName>.+)
+  regex: ^(?:feature|features|bugfix|fix)[/-](?<BranchName>.+)
   label: '{BranchName}'
   increment: Inherit
 ```
