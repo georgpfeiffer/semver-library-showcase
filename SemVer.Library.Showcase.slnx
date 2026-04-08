@@ -1,0 +1,28 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/.azdo/">
+    <File Path=".azdo/nuget-publish.yml" />
+  </Folder>
+  <Folder Name="/.github/">
+    <File Path=".github/workflows/nuget-publish.yml" />
+  </Folder>
+  <Folder Name="/.common/">
+    <File Path=".gitignore" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Build.targets" />
+    <File Path="GitVersion.yml" />
+    <File Path="global.json" />
+    <File Path="nuget.config" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/SemVer.Library.Showcase.Calculator/SemVer.Library.Showcase.Calculator.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SemVer.Library.Showcase.Calculator.Tests/SemVer.Library.Showcase.Calculator.Tests.csproj" />
+  </Folder>
+</Solution>

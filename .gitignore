@@ -1,0 +1,38 @@
+## .NET
+bin/
+obj/
+out/
+artifacts/
+publish/
+*.user
+*.suo
+*.userprefs
+*.rsuser
+*.userosscache
+*.sln.docstates
+
+## Rider / VS
+.vs/
+.idea/
+*.DotSettings.user
+
+## Test results
+TestResults/
+coverage/
+*.trx
+*.coverage
+*.coveragexml
+[Cc]overage*/
+
+## Build logs
+*.binlog
+msbuild.log
+msbuild.err
+msbuild.wrn
+
+## OS
+.DS_Store
+Thumbs.db
+
+## Claude Code
+.claude/

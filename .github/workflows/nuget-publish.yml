@@ -1,0 +1,116 @@
+name: nuget-publish
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+            10.0.x
+
+      - name: Restore dotnet tools
+        run: dotnet tool restore
+
+      - name: Run GitVersion
+        run: |
+          dotnet dotnet-gitversion /output json
+          SEM_VERSION=$(dotnet dotnet-gitversion /showvariable SemVer)
+          echo "SEM_VERSION=$SEM_VERSION" >> "$GITHUB_ENV"
+          echo "Calculated SEM_VERSION: $SEM_VERSION"
+
+      - name: Build
+        run: dotnet build --configuration Debug
+
+      - name: Test
+        run: dotnet test --no-build --configuration Debug --collect:"XPlat Code Coverage"
+
+  pack:
+    name: Pack & Publish
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+            10.0.x
+
+      - name: Restore dotnet tools
+        run: dotnet tool restore
+
+      - name: Run GitVersion
+        run: |
+          dotnet dotnet-gitversion /output json
+          SEM_VERSION=$(dotnet dotnet-gitversion /showvariable SemVer)
+          FULL_SEM_VER=$(dotnet dotnet-gitversion /showvariable FullSemVer)
+          NUGET_V2=$(dotnet dotnet-gitversion /showvariable NuGetVersionV2)
+          MMP=$(dotnet dotnet-gitversion /showvariable MajorMinorPatch)
+          PRERELEASE_LABEL=$(dotnet dotnet-gitversion /showvariable PreReleaseLabel)
+          BRANCH_NAME=$(dotnet dotnet-gitversion /showvariable BranchName)
+          echo "SEM_VERSION=$SEM_VERSION" >> "$GITHUB_ENV"
+          echo "SEM_VERSION:           $SEM_VERSION"
+          echo "FullSemVer:            $FULL_SEM_VER"
+          echo "NuGetVersionV2:        $NUGET_V2"
+          echo "MajorMinorPatch:       $MMP"
+          echo "PreReleaseLabel:       $PRERELEASE_LABEL"
+          echo "BranchName:            $BRANCH_NAME"
+
+      - name: Build (Release)
+        run: dotnet build --configuration Release --verbosity minimal
+
+      - name: Pack
+        run: >
+          dotnet pack src/SemVer.Library.Showcase.Calculator/SemVer.Library.Showcase.Calculator.csproj
+          --configuration Release
+          --no-build
+          -p:Version=${{ env.SEM_VERSION }}
+          --output ./artifacts
+
+      - name: Upload nupkg artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nupkg
+          path: ./artifacts/*.nupkg
+
+      # to publish to github packages, uncomment the step below and ensure the
+      # workflow's GITHUB_TOKEN has `packages: write` permission (add it under
+      # the top-level `permissions:` block).
+      # - name: Push to GitHub Packages
+      #   run: |
+      #     dotnet nuget add source \
+      #       --username ${{ github.actor }} \
+      #       --password ${{ secrets.GITHUB_TOKEN }} \
+      #       --store-password-in-clear-text \
+      #       --name github \
+      #       "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json"
+      #     dotnet nuget push "./artifacts/*.nupkg" --source github --skip-duplicate
+
+      - name: Git tag
+        run: |
+          set -e
+          git tag "$SEM_VERSION"
+          git push origin "$SEM_VERSION"
+          echo "Git tag '$SEM_VERSION' pushed successfully"
